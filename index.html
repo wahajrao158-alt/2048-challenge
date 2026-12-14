@@ -1,0 +1,747 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080812">
+<title>2048 Challenge | Neon Arcade</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #080812;
+  --purple: #a855f7;
+  --cyan: #22d3ee;
+  --text: #f4f2ff;
+  --muted: #9996b5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 50% 0%, #302052 0%, transparent 48%),
+    var(--bg);
+  font-family: Inter, sans-serif;
+}
+
+button { font: inherit; cursor: pointer; }
+
+.app {
+  width: min(100% - 28px, 850px);
+  margin: auto;
+  padding: 35px 0;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.logo {
+  font: 900 clamp(38px, 9vw, 65px) Orbitron, sans-serif;
+  letter-spacing: 5px;
+  margin: 0;
+  background: linear-gradient(90deg, #c084fc, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 16px #a855f755);
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 5px;
+  margin-top: 10px;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.stat {
+  background: #17172c;
+  border: 1px solid #39345d;
+  border-radius: 12px;
+  padding: 11px 25px;
+  min-width: 120px;
+  text-align: center;
+}
+
+.stat small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+
+.stat strong {
+  font: 700 23px Orbitron, sans-serif;
+  color: var(--cyan);
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.btn {
+  border: 1px solid #55408a;
+  background: linear-gradient(135deg, #241b42, #17172c);
+  color: white;
+  border-radius: 9px;
+  padding: 11px 17px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: .2s;
+}
+
+.btn:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 15px #22d3ee55;
+  transform: translateY(-2px);
+}
+
+.btn.primary {
+  background: linear-gradient(120deg, #9333ea, #6d28d9);
+  border-color: #c084fc;
+}
+
+.game-area {
+  position: relative;
+  width: min(100%, 510px);
+  margin: auto;
+}
+
+.board {
+  width: 100%;
+  aspect-ratio: 1;
+  background: #171629;
+  border: 2px solid #504078;
+  border-radius: 17px;
+  padding: 11px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 10px;
+  box-shadow: 0 0 30px #9333ea30,
+              inset 0 0 25px #00000055;
+  touch-action: none;
+  user-select: none;
+}
+
+.cell {
+  border-radius: 9px;
+  background: #25243b;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font: 700 clamp(19px, 6vw, 36px) Orbitron, sans-serif;
+  overflow: hidden;
+}
+
+.cell.filled {
+  animation: appear .13s ease-out;
+}
+
+@keyframes appear {
+  from { transform: scale(.78); opacity: .6; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.v2 { background: #302650; color: #e9d5ff; }
+.v4 { background: #40316c; color: #e9d5ff; }
+.v8 { background: #6731a2; color: white; box-shadow: 0 0 12px #a855f766; }
+.v16 { background: #7c2d91; color: white; box-shadow: 0 0 14px #c026d366; }
+.v32 { background: #a21caf; color: white; box-shadow: 0 0 16px #e879f966; }
+.v64 { background: #be185d; color: white; box-shadow: 0 0 16px #ec489966; }
+.v128 { background: #155e75; color: #cffafe; box-shadow: 0 0 17px #22d3ee88; font-size: clamp(16px, 5vw, 27px); }
+.v256 { background: #0e7490; color: white; box-shadow: 0 0 18px #22d3eeaa; font-size: clamp(16px, 5vw, 27px); }
+.v512 { background: #0369a1; color: white; box-shadow: 0 0 20px #38bdf8aa; font-size: clamp(16px, 5vw, 27px); }
+.v1024 { background: #ca8a04; color: white; box-shadow: 0 0 20px #facc15aa; font-size: clamp(13px, 4vw, 22px); }
+.v2048 {
+  background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+  color: white;
+  box-shadow: 0 0 25px #f0abfc;
+  font-size: clamp(13px, 4vw, 22px);
+}
+
+.hint {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 20px 0 27px;
+}
+
+.hint span { color: var(--cyan); }
+
+.message {
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+  background: #090914ed;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+  backdrop-filter: blur(6px);
+  z-index: 2;
+}
+
+.message.show { display: flex; }
+
+.message h2 {
+  font: 800 clamp(27px, 7vw, 42px) Orbitron, sans-serif;
+  color: var(--cyan);
+  text-shadow: 0 0 20px #22d3ee88;
+}
+
+.message p {
+  color: #c7c3dc;
+  line-height: 1.6;
+}
+
+.message .btn { min-width: 145px; }
+
+.instructions {
+  background: #111124;
+  border: 1px solid #302b4f;
+  border-radius: 13px;
+  padding: 17px;
+  margin-top: 23px;
+  text-align: center;
+}
+
+.instructions h3 {
+  font: 700 13px Orbitron, sans-serif;
+  color: #c084fc;
+  letter-spacing: 2px;
+}
+
+.instructions p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+footer {
+  text-align: center;
+  color: #666580;
+  font-size: 11px;
+  margin-top: 27px;
+  letter-spacing: 1px;
+}
+
+@media(max-width:480px) {
+  .app { padding-top: 25px; }
+  .board { gap: 7px; padding: 8px; }
+  .stat { padding: 9px 16px; min-width: 105px; }
+  .btn { padding: 10px 12px; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <h1 class="logo">2048</h1>
+  <div class="subtitle">NEON ARCADE CHALLENGE</div>
+</header>
+
+<div class="stats">
+  <div class="stat">
+    <small>SCORE</small>
+    <strong id="score">0</strong>
+  </div>
+  <div class="stat">
+    <small>BEST</small>
+    <strong id="best">0</strong>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn primary" id="newBtn">↻ NEW GAME</button>
+  <button class="btn" id="undoBtn">↶ UNDO</button>
+  <button class="btn" id="soundBtn">♫ SOUND ON</button>
+</div>
+
+<div class="game-area">
+
+  <div class="board" id="board"
+       role="application"
+       aria-label="2048 game board">
+  </div>
+
+  <div class="message" id="message">
+    <h2 id="messageTitle">2048!</h2>
+    <p id="messageText">You reached the target!</p>
+
+    <button class="btn primary" id="continueBtn">
+      CONTINUE
+    </button>
+
+    <button class="btn" id="retryBtn" style="margin-top:10px">
+      NEW GAME
+    </button>
+  </div>
+
+</div>
+
+<div class="hint">
+  USE <span>← ↑ → ↓</span> OR SWIPE TO MOVE TILES
+</div>
+
+<div class="instructions">
+  <h3>HOW TO PLAY</h3>
+  <p>
+    Move numbered tiles in any direction.<br>
+    Two tiles with the same number merge into one!<br>
+    Reach <strong style="color:#22d3ee">2048</strong>
+    to win the challenge.
+  </p>
+</div>
+
+<footer>
+  NEON ARCADE · 2048 CHALLENGE · BUILT TO WIN
+</footer>
+
+</div>
+
+<script>
+const boardEl = document.getElementById("board");
+const scoreEl = document.getElementById("score");
+const bestEl = document.getElementById("best");
+const message = document.getElementById("message");
+const messageTitle = document.getElementById("messageTitle");
+const messageText = document.getElementById("messageText");
+const continueBtn = document.getElementById("continueBtn");
+const soundBtn = document.getElementById("soundBtn");
+
+let grid = [];
+let score = 0;
+let best = Number(localStorage.getItem("neon2048Best")) || 0;
+let previous = null;
+let won = false;
+let keepPlaying = false;
+let soundOn = true;
+let audio = null;
+
+bestEl.textContent = best;
+
+// SOUND SYSTEM
+
+function initAudio() {
+  if (!audio && window.AudioContext) {
+    audio = new AudioContext();
+  }
+
+  if (audio && audio.state === "suspended") {
+    audio.resume();
+  }
+}
+
+function tone(freq, endFreq, duration, volume = 0.06, type = "sine", delay = 0) {
+  if (!soundOn) return;
+
+  initAudio();
+  if (!audio) return;
+
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  const start = audio.currentTime + delay;
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  osc.frequency.exponentialRampToValueAtTime(
+    Math.max(1, endFreq), start + duration
+  );
+
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001, start + duration
+  );
+
+  osc.connect(gain);
+  gain.connect(audio.destination);
+
+  osc.start(start);
+  osc.stop(start + duration);
+}
+
+function moveSound() {
+  tone(250, 370, 0.09, 0.045);
+}
+
+function mergeSound() {
+  tone(420, 650, 0.14, 0.065);
+  tone(630, 900, 0.18, 0.035, "sine", 0.055);
+}
+
+function winSound() {
+  tone(440, 660, 0.20, 0.07);
+  tone(660, 880, 0.20, 0.07, "sine", 0.16);
+  tone(880, 1320, 0.35, 0.08, "sine", 0.32);
+}
+
+function gameOverSound() {
+  tone(350, 180, 0.35, 0.07, "triangle");
+}
+
+// GAME DISPLAY
+
+function updateStats() {
+  scoreEl.textContent = score;
+  bestEl.textContent = best;
+}
+
+function render() {
+  boardEl.innerHTML = "";
+
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const value = grid[r][c];
+      const cell = document.createElement("div");
+
+      cell.className = "cell";
+
+      if (value) {
+        cell.textContent = value;
+        cell.classList.add("filled");
+        cell.classList.add("v" + Math.min(value, 2048));
+      }
+
+      boardEl.appendChild(cell);
+    }
+  }
+
+  updateStats();
+}
+
+function saveBest() {
+  if (score > best) {
+    best = score;
+    localStorage.setItem("neon2048Best", best);
+  }
+}
+
+// BOARD LOGIC
+
+function emptyCells() {
+  const cells = [];
+
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      if (grid[r][c] === 0) {
+        cells.push([r, c]);
+      }
+    }
+  }
+
+  return cells;
+}
+
+function spawn() {
+  const cells = emptyCells();
+  if (!cells.length) return;
+
+  const [r, c] = cells[
+    Math.floor(Math.random() * cells.length)
+  ];
+
+  grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+}
+
+function snapshot() {
+  previous = {
+    grid: grid.map(row => [...row]),
+    score: score,
+    won: won,
+    keepPlaying: keepPlaying
+  };
+}
+
+function newGame() {
+  grid = Array.from(
+    { length: 4 },
+    () => [0, 0, 0, 0]
+  );
+
+  score = 0;
+  previous = null;
+  won = false;
+  keepPlaying = false;
+
+  message.classList.remove("show");
+
+  spawn();
+  spawn();
+  render();
+}
+
+function undo() {
+  if (!previous) return;
+
+  grid = previous.grid.map(row => [...row]);
+  score = previous.score;
+  won = previous.won;
+  keepPlaying = previous.keepPlaying;
+
+  previous = null;
+  message.classList.remove("show");
+
+  render();
+  tone(260, 350, 0.08);
+}
+
+// MOVEMENT
+
+function slideLine(line) {
+  const values = line.filter(value => value !== 0);
+  const result = [];
+  let gained = 0;
+  let merged = false;
+
+  for (let i = 0; i < values.length; i++) {
+    if (values[i] === values[i + 1]) {
+      const value = values[i] * 2;
+
+      result.push(value);
+      gained += value;
+      merged = true;
+
+      i++;
+    } else {
+      result.push(values[i]);
+    }
+  }
+
+  while (result.length < 4) {
+    result.push(0);
+  }
+
+  return { line: result, gained, merged };
+}
+
+function getLines(direction) {
+  const lines = [];
+
+  for (let i = 0; i < 4; i++) {
+    const line = [];
+
+    for (let j = 0; j < 4; j++) {
+      if (direction === "left") line.push([i, j]);
+      if (direction === "right") line.push([i, 3 - j]);
+      if (direction === "up") line.push([j, i]);
+      if (direction === "down") line.push([3 - j, i]);
+    }
+
+    lines.push(line);
+  }
+
+  return lines;
+}
+
+function move(direction) {
+  if (message.classList.contains("show")) return;
+
+  const oldGrid = grid.map(row => [...row]);
+  let totalGained = 0;
+  let didMerge = false;
+
+  for (const positions of getLines(direction)) {
+    const values = positions.map(
+      ([r, c]) => grid[r][c]
+    );
+
+    const result = slideLine(values);
+
+    totalGained += result.gained;
+    if (result.merged) didMerge = true;
+
+    positions.forEach(([r, c], index) => {
+      grid[r][c] = result.line[index];
+    });
+  }
+
+  const changed = grid.some((row, r) =>
+    row.some((value, c) => value !== oldGrid[r][c])
+  );
+
+  if (!changed) return;
+
+  snapshot();
+
+  score += totalGained;
+  saveBest();
+  spawn();
+  render();
+
+  // Movement and merge sound effects
+  if (didMerge) {
+    mergeSound();
+  } else {
+    moveSound();
+  }
+
+  // Check for winning tile
+  if (!won && !keepPlaying &&
+      grid.some(row => row.includes(2048))) {
+
+    won = true;
+
+    showMessage(
+      "YOU WIN!",
+      "Incredible! You reached 2048.",
+      true
+    );
+
+    winSound();
+    return;
+  }
+
+  // Check for game over
+  if (isGameOver()) {
+    showMessage(
+      "GAME OVER",
+      "No more moves available. Try again!",
+      false
+    );
+
+    gameOverSound();
+  }
+}
+
+// GAME STATE
+
+function isGameOver() {
+  if (emptyCells().length > 0) return false;
+
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const value = grid[r][c];
+
+      if (r < 3 && value === grid[r + 1][c]) {
+        return false;
+      }
+
+      if (c < 3 && value === grid[r][c + 1]) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+function showMessage(title, text, isWin) {
+  messageTitle.textContent = title;
+  messageText.textContent = text;
+  continueBtn.style.display = isWin ? "block" : "none";
+  message.classList.add("show");
+}
+
+// KEYBOARD CONTROLS
+
+document.addEventListener("keydown", event => {
+  const keys = {
+    ArrowLeft: "left",
+    ArrowRight: "right",
+    ArrowUp: "up",
+    ArrowDown: "down"
+  };
+
+  if (keys[event.key]) {
+    event.preventDefault();
+
+    if (!event.repeat) {
+      move(keys[event.key]);
+    }
+  }
+});
+
+// TOUCH AND SWIPE CONTROLS
+
+let startX = 0;
+let startY = 0;
+
+boardEl.addEventListener("pointerdown", event => {
+  startX = event.clientX;
+  startY = event.clientY;
+});
+
+boardEl.addEventListener("pointerup", event => {
+  const dx = event.clientX - startX;
+  const dy = event.clientY - startY;
+
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) {
+    return;
+  }
+
+  if (Math.abs(dx) > Math.abs(dy)) {
+    move(dx > 0 ? "right" : "left");
+  } else {
+    move(dy > 0 ? "down" : "up");
+  }
+});
+
+// BUTTONS
+
+document.getElementById("newBtn").addEventListener(
+  "click", newGame
+);
+
+document.getElementById("retryBtn").addEventListener(
+  "click", newGame
+);
+
+document.getElementById("undoBtn").addEventListener(
+  "click", undo
+);
+
+soundBtn.addEventListener("click", () => {
+  soundOn = !soundOn;
+
+  soundBtn.textContent = soundOn
+    ? "♫ SOUND ON"
+    : "♫ SOUND OFF";
+
+  if (soundOn) {
+    tone(450, 700, 0.15);
+  }
+});
+
+continueBtn.addEventListener("click", () => {
+  keepPlaying = true;
+  message.classList.remove("show");
+});
+
+// START GAME
+
+newGame();
+
+</script>
+</body>
+</html>
